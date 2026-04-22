@@ -1,6 +1,20 @@
-import api from "../api/api";
+import axios from "axios";
 
-export const getKpis = async () => {
-    const response = await api.get("/api/kpis");
+const kpiApi = axios.create({
+    baseURL: "http://localhost:8082",
+    });
+
+    kpiApi.interceptors.request.use((config) => {
+    const token = localStorage.getItem("token");
+
+    if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+    }
+
+    return config;
+    });
+
+    export const createKpi = async (data) => {
+    const response = await kpiApi.post("/api/kpis", data);
     return response.data;
-};
+    };

@@ -1,56 +1,83 @@
 import { useState } from "react";
 import { login } from "../service/authService";
+import "./auth.css";
 
-export default function Login() {
-    const [username, setUsername] = useState("");
-    const [password, setPassword] = useState("");
-    const [mensaje, setMensaje] = useState("");
+export default function Login({ onLogin, goRegister }) {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [mensaje, setMensaje] = useState("");
+  const [tipoMensaje, setTipoMensaje] = useState("");
 
-    const handleLogin = async (e) => {
-        e.preventDefault();
+  const handleLogin = async (e) => {
+    e.preventDefault();
 
-        try {
-        const response = await login({ username, password });
-        localStorage.setItem("token", response.token);
-        setMensaje("Login exitoso");
-        } catch (error) {
-            console.error("Error login:", error);
-            console.error("Respuesta backend:", error.response);
-            setMensaje(error.response?.data?.error || "Error al iniciar sesión");
-        }
-    };
+    try {
+      const response = await login({ username, password });
 
-    return (
-        <div style={{ padding: "2rem" }}>
-        <h2>Iniciar Sesión</h2>
+      localStorage.setItem("token", response.token);
+      localStorage.setItem("username", username);
 
-        <form onSubmit={handleLogin}>
-            <div style={{ marginBottom: "1rem" }}>
+      setMensaje("Inicio de sesión exitoso");
+      setTipoMensaje("success");
+
+      onLogin();
+    } catch (error) {
+      console.error("Error login:", error);
+      console.error("Respuesta backend:", error.response);
+      setMensaje(error.response?.data?.error || "Error al iniciar sesión");
+      setTipoMensaje("error");
+    }
+  };
+
+  return (
+    <div className="auth-page">
+      <div className="auth-header">
+        <h1>Cordillera SPA</h1>
+        <p>Monitoreo inteligente del desempeño organizacional</p>
+      </div>
+
+      <div className="auth-card">
+        <h2 className="auth-title">Iniciar sesión</h2>
+        <p className="auth-subtitle">
+          Acceda a su panel de análisis y visualización empresarial.
+        </p>
+
+        <form onSubmit={handleLogin} className="auth-form">
+          <div className="auth-group">
             <label>Usuario</label>
-            <br />
             <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="Ingrese usuario"
+              type="text"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="Ingresa tu usuario"
             />
-            </div>
+          </div>
 
-            <div style={{ marginBottom: "1rem" }}>
+          <div className="auth-group">
             <label>Contraseña</label>
-            <br />
             <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Ingrese contraseña"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Ingresa tu contraseña"
             />
-            </div>
+          </div>
 
-            <button type="submit">Ingresar</button>
+          <button type="submit" className="auth-primary-btn">
+            Ingresar
+          </button>
         </form>
 
-        {mensaje && <p>{mensaje}</p>}
-        </div>
-    );
+        <button onClick={goRegister} className="auth-secondary-btn">
+          Crear cuenta
+        </button>
+
+        {mensaje && (
+          <div className={`auth-message ${tipoMensaje}`}>
+            {mensaje}
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }

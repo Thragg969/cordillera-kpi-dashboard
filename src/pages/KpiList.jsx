@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../api/api";
+import logo from "../assets/logo.png";
 
 export default function KpiList() {
     const [kpis, setKpis] = useState([]);

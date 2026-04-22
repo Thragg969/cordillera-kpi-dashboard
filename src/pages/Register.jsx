@@ -1,57 +1,85 @@
 import { useState } from "react";
 import { register } from "../service/authService";
+import "./auth.css";
 
-export default function Register() {
+export default function Register({ onRegister }) {
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
     const [mensaje, setMensaje] = useState("");
+    const [tipoMensaje, setTipoMensaje] = useState("");
 
     const handleRegister = async (e) => {
         e.preventDefault();
 
         try {
         const response = await register({ username, password });
+
         setMensaje(response || "Usuario registrado correctamente");
+        setTipoMensaje("success");
+
         setUsername("");
         setPassword("");
+
+        setTimeout(() => {
+            onRegister();
+        }, 1000);
         } catch (error) {
-            console.error("Error register:", error);
-            console.error("Respuesta backend:", error.response);
-            setMensaje(error.response?.data?.error || "Error al registrar usuario");
+        console.error("Error register:", error);
+        console.error("Respuesta backend:", error.response);
+        setMensaje(error.response?.data?.error || "Error al registrar usuario");
+        setTipoMensaje("error");
         }
     };
 
     return (
-        <div style={{ padding: "2rem" }}>
-        <h2>Registro</h2>
+        <div className="auth-page">
+        <div className="auth-header">
+            <h1>Cordillera SPA</h1>
+            <p>Monitoreo inteligente del desempeño organizacional</p>
+        </div>
 
-        <form onSubmit={handleRegister}>
-            <div style={{ marginBottom: "1rem" }}>
-            <label>Usuario</label>
-            <br />
-            <input
+        <div className="auth-card">
+            <h2 className="auth-title">Crear cuenta</h2>
+            <p className="auth-subtitle">
+            Registra un usuario para acceder a la plataforma.
+            </p>
+
+            <form onSubmit={handleRegister} className="auth-form">
+            <div className="auth-group">
+                <label>Usuario</label>
+                <input
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="Ingrese usuario"
-            />
+                placeholder="Crea tu usuario"
+                />
             </div>
 
-            <div style={{ marginBottom: "1rem" }}>
-            <label>Contraseña</label>
-            <br />
-            <input
+            <div className="auth-group">
+                <label>Contraseña</label>
+                <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Ingrese contraseña"
-            />
+                placeholder="Crea tu contraseña"
+                />
             </div>
 
-            <button type="submit">Registrar</button>
-        </form>
+            <button type="submit" className="auth-primary-btn">
+                Registrar
+            </button>
+            </form>
 
-        {mensaje && <p>{mensaje}</p>}
+            <button onClick={onRegister} className="auth-secondary-btn">
+            Volver al login
+            </button>
+
+            {mensaje && (
+            <div className={`auth-message ${tipoMensaje}`}>
+                {mensaje}
+            </div>
+            )}
+        </div>
         </div>
     );
 }
