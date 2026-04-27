@@ -681,7 +681,7 @@ export default function Dashboard({ onLogout }) {
       <main className="mock-main">
         <header className="mock-topbar">
           <div className="mock-topbar-left">
-            <div className="topbar-menu-btn">☰</div>
+            
             <div>
               <h1><span>Panel de</span> Análisis</h1>
               <p>Plataforma de monitoreo inteligente para el desempeño organizacional</p>
@@ -690,7 +690,6 @@ export default function Dashboard({ onLogout }) {
 
           <div className="mock-topbar-right">
             <div className="search-wrap">
-              <input type="text" placeholder="Buscar..." />
             </div>
 
             <button
