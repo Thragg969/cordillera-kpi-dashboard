@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import api from "../api/api";
 import logo from "../assets/logo.png";
 import "./dashboard.css";
+import { resetPassword } from "../service/authResetService";
 
 function IconHome() {
   return (
@@ -31,31 +32,11 @@ function IconFile() {
   );
 }
 
-function IconUsers() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-      <path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2" />
-      <circle cx="9.5" cy="7" r="3" />
-      <path d="M20 21v-2a4 4 0 0 0-3-3.87" />
-      <path d="M16 4.13a3 3 0 0 1 0 5.75" />
-    </svg>
-  );
-}
-
 function IconBell() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
       <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
       <path d="M10 21a2 2 0 0 0 4 0" />
-    </svg>
-  );
-}
-
-function IconSettings() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.65 1.65 0 0 0 15 19.4a1.65 1.65 0 0 0-1 .6 1.65 1.65 0 0 0-.33 1V21a2 2 0 1 1-4 0v-.1a1.65 1.65 0 0 0-.33-1 1.65 1.65 0 0 0-1-.6 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-.6-1 1.65 1.65 0 0 0-1-.33H3a2 2 0 1 1 0-4h.1a1.65 1.65 0 0 0 1-.33 1.65 1.65 0 0 0 .6-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-.6 1.65 1.65 0 0 0 .33-1V3a2 2 0 1 1 4 0v.1a1.65 1.65 0 0 0 .33 1 1.65 1.65 0 0 0 1 .6 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.24.3.45.65.6 1 .15.35.23.72.23 1.1s-.08.75-.23 1.1c-.15.35-.36.7-.6 1z" />
     </svg>
   );
 }
@@ -124,27 +105,49 @@ export default function Dashboard({ onLogout }) {
   const [error, setError] = useState("");
 
   const username = localStorage.getItem("username") || "Juan Díaz";
-
-  const [profileAvatar, setProfileAvatar] = useState(
-    localStorage.getItem("profileAvatar") || ""
-  );
-
   const profileName = localStorage.getItem("username") || username;
   const profileBio = "Administrador de Cordillera SPA";
 
-  useEffect(() => {
-    const fetchDashboard = async () => {
-      try {
-        const response = await api.get("/api/dashboard");
-        setKpis(response.data?.kpis || []);
-        setReports(response.data?.reports || []);
-      } catch (err) {
-        console.error("Error dashboard:", err);
-        setError("No se pudo cargar la información del dashboard");
-      }
-    };
+  const avatarKey = `profileAvatar_${profileName}`;
 
+  const [profileAvatar, setProfileAvatar] = useState(
+    localStorage.getItem(avatarKey) || ""
+  );
+
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordMessage, setPasswordMessage] = useState("");
+  const [passwordMessageType, setPasswordMessageType] = useState("");
+
+  const fetchDashboard = async () => {
+    try {
+      const response = await api.get("/api/dashboard");
+      setKpis(response.data?.kpis || []);
+      setReports(response.data?.reports || []);
+      setError("");
+    } catch (err) {
+      console.error("Error dashboard:", err);
+
+      if (err.response?.status === 401) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("username");
+        sessionStorage.removeItem("profileAvatar");
+        onLogout();
+        return;
+      }
+
+      setError("No se pudo cargar la información del dashboard");
+    }
+  };
+
+  useEffect(() => {
     fetchDashboard();
+
+    const interval = setInterval(() => {
+      fetchDashboard();
+    }, 5000);
+
+    return () => clearInterval(interval);
   }, []);
 
   const salesKpis = useMemo(() => kpis.filter((kpi) => kpi.type === "sales"), [kpis]);
@@ -166,33 +169,48 @@ export default function Dashboard({ onLogout }) {
     [profitabilityKpis]
   );
 
-  const salesTrend = useMemo(() => {
-    const values = salesKpis.map((item) => Number(item.resultValue || 0));
-    if (values.length === 0) return [12, 35, 98, 45, 28, 52, 40];
-    if (values.length === 1) return [12, 35, values[0], 45, 28, 52, 40];
-    return values.slice(0, 7);
-  }, [salesKpis]);
+  const reportDailyTrend = useMemo(() => {
+    const grouped = {};
 
-  const maxTrend = Math.max(...salesTrend, 1);
+    reports.forEach((report) => {
+      if (!report.createdAt) return;
+
+      const date = report.createdAt.substring(0, 10);
+      grouped[date] = (grouped[date] || 0) + 1;
+    });
+
+    return Object.entries(grouped)
+      .sort(([dateA], [dateB]) => new Date(dateA) - new Date(dateB))
+      .slice(-7)
+      .map(([date, count]) => ({
+        label: date.substring(5),
+        count,
+      }));
+  }, [reports]);
+
+  const maxReportsByDay = Math.max(
+    ...reportDailyTrend.map((item) => item.count),
+    1
+  );
 
   const activities = [
     {
       color: "green",
-      title: "Se generó el reporte mensual",
-      description: "Reporte de ventas - Mayo 2024",
-      time: "Hace 2 horas",
+      title: "Dashboard actualizado",
+      description: "Los datos se refrescan automáticamente cada 5 segundos.",
+      time: "Tiempo real",
     },
     {
       color: "purple",
-      title: "KPI Ventas actualizado",
-      description: "Valor anterior: 95.00 → Nuevo valor: 110.00",
-      time: "Hace 5 horas",
+      title: "KPIs sincronizados",
+      description: `Actualmente existen ${kpis.length} KPIs registrados.`,
+      time: "Ahora",
     },
     {
       color: "blue",
-      title: "Usuario administrador inició sesión",
-      description: "IP: 192.168.1.100",
-      time: "Hace 1 día",
+      title: "Reportes sincronizados",
+      description: `Actualmente existen ${reports.length} reportes disponibles.`,
+      time: "Ahora",
     },
   ];
 
@@ -201,11 +219,41 @@ export default function Dashboard({ onLogout }) {
     if (!file) return;
 
     const reader = new FileReader();
+
     reader.onloadend = () => {
-      localStorage.setItem("profileAvatar", reader.result);
+      localStorage.setItem(avatarKey, reader.result);
       setProfileAvatar(reader.result);
     };
+
     reader.readAsDataURL(file);
+  };
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+
+    if (newPassword !== confirmPassword) {
+      setPasswordMessage("La confirmación no coincide con la nueva contraseña");
+      setPasswordMessageType("error");
+      return;
+    }
+
+    try {
+      await resetPassword({
+        username: profileName,
+        newPassword,
+      });
+
+      setPasswordMessage("Contraseña actualizada correctamente");
+      setPasswordMessageType("success");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (err) {
+      console.error("Error cambiando contraseña:", err);
+      setPasswordMessage(
+        err.response?.data?.error || "No se pudo actualizar la contraseña"
+      );
+      setPasswordMessageType("error");
+    }
   };
 
   const renderDashboard = () => (
@@ -216,7 +264,7 @@ export default function Dashboard({ onLogout }) {
           <div className="mock-card-title">Ventas</div>
           <div className="mock-card-value">{totalSales.toFixed(2)}</div>
           <div className="mock-card-sub">Total KPI ventas</div>
-          <div className="mock-pill featured-pill">+12.5% <span>vs mes anterior</span></div>
+          <div className="mock-pill featured-pill">{salesKpis.length} <span>KPIs ventas</span></div>
         </article>
 
         <article className="mock-card">
@@ -224,7 +272,7 @@ export default function Dashboard({ onLogout }) {
           <div className="mock-card-title dark">Inventario</div>
           <div className="mock-card-value dark">{totalInventory.toFixed(2)}</div>
           <div className="mock-card-sub dark-sub">Total KPI inventario</div>
-          <div className="mock-pill green-pill">+0.0% <span>vs mes anterior</span></div>
+          <div className="mock-pill green-pill">{inventoryKpis.length} <span>KPIs inventario</span></div>
         </article>
 
         <article className="mock-card">
@@ -232,7 +280,7 @@ export default function Dashboard({ onLogout }) {
           <div className="mock-card-title dark">Rentabilidad</div>
           <div className="mock-card-value dark">{totalProfitability.toFixed(2)}</div>
           <div className="mock-card-sub dark-sub">Total KPI rentabilidad</div>
-          <div className="mock-pill green-pill">+0.0% <span>vs mes anterior</span></div>
+          <div className="mock-pill green-pill">{profitabilityKpis.length} <span>KPIs rentabilidad</span></div>
         </article>
 
         <article className="mock-card">
@@ -240,7 +288,7 @@ export default function Dashboard({ onLogout }) {
           <div className="mock-card-title dark">Reportes</div>
           <div className="mock-card-value dark">{reports.length}</div>
           <div className="mock-card-sub dark-sub">Generados</div>
-          <div className="mock-pill lilac-pill">+{reports.length} <span>vs mes anterior</span></div>
+          <div className="mock-pill lilac-pill">Tiempo <span>real</span></div>
         </article>
       </section>
 
@@ -248,19 +296,19 @@ export default function Dashboard({ onLogout }) {
         <div className="mock-panel chart-panel">
           <div className="mock-panel-head">
             <div>
-              <h3>Tendencia de ventas</h3>
-              <p>Visualización referencial basada en KPIs de ventas</p>
+              <h3>Reportes por día</h3>
+              <p>Visualización real basada en la fecha de creación de reportes</p>
             </div>
             <div className="mock-filter">Últimos 7 días</div>
           </div>
 
           <div className="chart-wrapper">
             <div className="chart-y-axis">
-              <span>100</span>
-              <span>80</span>
-              <span>60</span>
-              <span>40</span>
-              <span>20</span>
+              <span>{maxReportsByDay}</span>
+              <span>{Math.ceil(maxReportsByDay * 0.8)}</span>
+              <span>{Math.ceil(maxReportsByDay * 0.6)}</span>
+              <span>{Math.ceil(maxReportsByDay * 0.4)}</span>
+              <span>{Math.ceil(maxReportsByDay * 0.2)}</span>
               <span>0</span>
             </div>
 
@@ -270,15 +318,20 @@ export default function Dashboard({ onLogout }) {
               </div>
 
               <div className="chart-bars">
-                {salesTrend.map((value, index) => (
-                  <div className="chart-column" key={index}>
-                    <div
-                      className={`chart-column-bar ${index === salesTrend.length - 1 ? "pink" : ""}`}
-                      style={{ height: `${(value / maxTrend) * 200}px` }}
-                    ></div>
-                    <span>D{index + 1}</span>
-                  </div>
-                ))}
+                {reportDailyTrend.length === 0 ? (
+                  <div className="empty-box">No hay reportes con fecha para graficar.</div>
+                ) : (
+                  reportDailyTrend.map((item, index) => (
+                    <div className="chart-column" key={item.label}>
+                      <div
+                        className={`chart-column-bar ${index === reportDailyTrend.length - 1 ? "pink" : ""}`}
+                        style={{ height: `${(item.count / maxReportsByDay) * 200}px` }}
+                      ></div>
+                      <strong className="chart-value">{item.count}</strong>
+                      <span>{item.label}</span>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           </div>
@@ -433,52 +486,14 @@ export default function Dashboard({ onLogout }) {
       );
     }
 
-    if (activeTab === "users") {
-      return simplePanel(
-        "Usuarios",
-        "Gestión de usuarios del sistema",
-        <div className="simple-cards">
-          <div className="simple-clean-card">
-            <h4>{profileName}</h4>
-            <p>Administrador</p>
-            <span>Activo</span>
-          </div>
-        </div>
-      );
-    }
-
     if (activeTab === "alerts") {
       return simplePanel(
         "Alertas",
         "Notificaciones y eventos relevantes",
         <div className="alerts-clean">
-          <div className="alert-clean warning">No hay KPIs de inventario registrados.</div>
+          <div className="alert-clean success">Dashboard actualizado en tiempo real.</div>
           <div className="alert-clean info">BFF operativo correctamente.</div>
-          <div className="alert-clean success">Conexión con PostgreSQL activa.</div>
-        </div>
-      );
-    }
-
-    if (activeTab === "settings") {
-      return simplePanel(
-        "Configuración",
-        "Opciones generales del sistema",
-        <div className="simple-cards">
-          <div className="simple-clean-card">
-            <h4>Frontend</h4>
-            <p>React</p>
-            <span>Activo</span>
-          </div>
-          <div className="simple-clean-card">
-            <h4>Backend</h4>
-            <p>Spring Boot</p>
-            <span>Activo</span>
-          </div>
-          <div className="simple-clean-card">
-            <h4>Base de datos</h4>
-            <p>PostgreSQL</p>
-            <span>Persistente</span>
-          </div>
+          <div className="alert-clean warning">Revisar KPIs sin datos recientes.</div>
         </div>
       );
     }
@@ -508,7 +523,6 @@ export default function Dashboard({ onLogout }) {
             </span>
 
             <div className="github-role">Administrador</div>
-
             <p className="github-bio">{profileBio}</p>
           </div>
 
@@ -568,17 +582,40 @@ export default function Dashboard({ onLogout }) {
     if (activeTab === "password") {
       return simplePanel(
         "Cambiar contraseña",
-        "Sección visual de ejemplo",
-        <div className="simple-cards">
-          <div className="simple-clean-card">
-            <h4>Contraseña actual</h4>
-            <p>********</p>
+        "Actualiza tu contraseña de acceso",
+        <form className="password-form" onSubmit={handleChangePassword}>
+          <div className="password-form-group">
+            <label>Nueva contraseña</label>
+            <input
+              type="password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="Ingresa tu nueva contraseña"
+              required
+            />
           </div>
-          <div className="simple-clean-card">
-            <h4>Nueva contraseña</h4>
-            <p>********</p>
+
+          <div className="password-form-group">
+            <label>Confirmar nueva contraseña</label>
+            <input
+              type="password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="Confirma tu nueva contraseña"
+              required
+            />
           </div>
-        </div>
+
+          <button type="submit" className="password-save-btn">
+            Guardar cambios
+          </button>
+
+          {passwordMessage && (
+            <div className={`password-message ${passwordMessageType}`}>
+              {passwordMessage}
+            </div>
+          )}
+        </form>
       );
     }
 
@@ -614,14 +651,8 @@ export default function Dashboard({ onLogout }) {
             <button className={`mock-nav-item ${activeTab === "reports" ? "active" : ""}`} onClick={() => setActiveTab("reports")}>
               <IconFile /> <span>Reportes</span>
             </button>
-            <button className={`mock-nav-item ${activeTab === "users" ? "active" : ""}`} onClick={() => setActiveTab("users")}>
-              <IconUsers /> <span>Usuarios</span>
-            </button>
             <button className={`mock-nav-item ${activeTab === "alerts" ? "active" : ""}`} onClick={() => setActiveTab("alerts")}>
               <IconBell /> <span>Alertas</span>
-            </button>
-            <button className={`mock-nav-item ${activeTab === "settings" ? "active" : ""}`} onClick={() => setActiveTab("settings")}>
-              <IconSettings /> <span>Configuración</span>
             </button>
           </div>
 
@@ -661,8 +692,12 @@ export default function Dashboard({ onLogout }) {
             <div className="search-wrap">
               <input type="text" placeholder="Buscar..." />
             </div>
-            <div className="notif-circle">3</div>
-            <div className="user-chip-clean">
+
+            <button
+              className="user-chip-clean clickable-profile"
+              onClick={() => setActiveTab("profile")}
+              type="button"
+            >
               <div className="user-chip-avatar">
                 {profileAvatar ? (
                   <img src={profileAvatar} alt="avatar" className="chip-avatar-img" />
@@ -671,7 +706,7 @@ export default function Dashboard({ onLogout }) {
                 )}
               </div>
               <span>{profileName}</span>
-            </div>
+            </button>
           </div>
         </header>
 

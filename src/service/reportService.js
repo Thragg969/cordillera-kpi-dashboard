@@ -1,18 +1,13 @@
 import axios from "axios";
 
 const reportApi = axios.create({
-    baseURL: "http://localhost:8081",
-    });
+  baseURL: "http://localhost:8081", // 👈 report-service
+});
 
-    reportApi.interceptors.request.use((config) => {
-    const token = localStorage.getItem("token");
-
-    if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-    }
-
-    return config;
-    });
+export const getReports = async () => {
+    const response = await reportApi.get("/api/reports");
+    return response.data;
+    };
 
     export const createReport = async (data) => {
     const response = await reportApi.post("/api/reports", data);

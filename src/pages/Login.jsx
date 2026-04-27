@@ -15,7 +15,8 @@ export default function Login({ onLogin, goRegister }) {
       const response = await login({ username, password });
 
       localStorage.setItem("token", response.token);
-      localStorage.setItem("username", username);
+      localStorage.setItem("username", response.username || username);
+      localStorage.setItem("role", response.role || "ADMIN");
 
       setMensaje("Inicio de sesión exitoso");
       setTipoMensaje("success");
@@ -50,6 +51,7 @@ export default function Login({ onLogin, goRegister }) {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="Ingresa tu usuario"
+              required
             />
           </div>
 
@@ -60,6 +62,7 @@ export default function Login({ onLogin, goRegister }) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Ingresa tu contraseña"
+              required
             />
           </div>
 

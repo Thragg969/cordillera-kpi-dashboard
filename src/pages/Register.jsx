@@ -5,6 +5,7 @@ import "./auth.css";
 export default function Register({ onRegister }) {
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
+    const [role, setRole] = useState("ANALISTA");
     const [mensaje, setMensaje] = useState("");
     const [tipoMensaje, setTipoMensaje] = useState("");
 
@@ -12,13 +13,14 @@ export default function Register({ onRegister }) {
         e.preventDefault();
 
         try {
-        const response = await register({ username, password });
+        const response = await register({ username, password, role });
 
         setMensaje(response || "Usuario registrado correctamente");
         setTipoMensaje("success");
 
         setUsername("");
         setPassword("");
+        setRole("ANALISTA");
 
         setTimeout(() => {
             onRegister();
@@ -52,6 +54,7 @@ export default function Register({ onRegister }) {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Crea tu usuario"
+                required
                 />
             </div>
 
@@ -62,7 +65,19 @@ export default function Register({ onRegister }) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Crea tu contraseña"
+                required
                 />
+            </div>
+
+            <div className="auth-group">
+                <label>Rol</label>
+                <select
+                value={role}
+                onChange={(e) => setRole(e.target.value)}
+                >
+                <option value="ANALISTA">Analista</option>
+                <option value="ADMIN">Administrador</option>
+                </select>
             </div>
 
             <button type="submit" className="auth-primary-btn">
