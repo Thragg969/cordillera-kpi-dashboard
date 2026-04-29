@@ -4,43 +4,21 @@ import { resetPassword } from "../service/authResetService";
 import "./analyst.css";
 import logo from "../assets/logo.png";
 
-function IconHome() {
-    return <span>⌂</span>;
-    }
+function IconHome() { return <span>⌂</span>; }
+function IconReport() { return <span>▣</span>; }
+function IconChart() { return <span>◔</span>; }
+function IconBell() { return <span>♡</span>; }
+function IconProfile() { return <span>♙</span>; }
+function IconLock() { return <span>▢</span>; }
+function IconLogout() { return <span>↪</span>; }
 
-    function IconReport() {
-    return <span>▣</span>;
-    }
-
-    function IconChart() {
-    return <span>◔</span>;
-    }
-
-    function IconBell() {
-    return <span>♡</span>;
-    }
-
-    function IconProfile() {
-    return <span>♙</span>;
-    }
-
-    function IconLock() {
-    return <span>▢</span>;
-    }
-
-    function IconLogout() {
-    return <span>↪</span>;
-    }
-
-    export default function AnalystDashboard({ onLogout }) {
+export default function AnalystDashboard({ onLogout }) {
     const username = localStorage.getItem("username") || "Analista";
     const avatarKey = `profileAvatar_${username}`;
 
     const [activeTab, setActiveTab] = useState("dashboard");
     const [reports, setReports] = useState([]);
-    const [profileAvatar, setProfileAvatar] = useState(
-        localStorage.getItem(avatarKey) || ""
-    );
+    const [profileAvatar, setProfileAvatar] = useState(localStorage.getItem(avatarKey) || "");
 
     const [form, setForm] = useState({
         title: "",
@@ -317,7 +295,7 @@ function IconHome() {
             </button>
             </div>
 
-            <ReportTable reports={myReports} />
+            <ReportTable reports={myReports} showPdf={true} />
         </section>
         </>
     );
@@ -381,39 +359,50 @@ function IconHome() {
             Reportes registrados por el usuario actual.
             </p>
 
-            <ReportTable reports={myReports} />
+            <ReportTable reports={myReports} showPdf={true} />
         </article>
         </section>
     );
 
     const renderAnalysis = () => (
-        <section className="analyst-card analysis-full">
-        <h3>Análisis de reportes</h3>
-        <p className="section-subtitle">
+        <section className="analysis-full">
+        <div className="analyst-card">
+            <h3>Análisis de reportes</h3>
+            <p className="section-subtitle">
             Resumen visual de tus reportes generados por categoría.
-        </p>
+            </p>
 
-        <div className="donut-area large">
+            <div className="donut-area large">
             <div className="donut-chart large" style={{ background: donutBackground }}>
-            <div className="donut-center"></div>
+                <div className="donut-center"></div>
             </div>
 
             <div className="donut-legend">
-            {reportsByType.length === 0 ? (
+                {reportsByType.length === 0 ? (
                 <div className="empty-analysis">No hay reportes para analizar.</div>
-            ) : (
+                ) : (
                 reportsByType.map((item, index) => (
-                <div className="legend-row" key={item.type}>
+                    <div className="legend-row" key={item.type}>
                     <div>
-                    <span className={`legend-dot dot-${index}`}></span>
-                    <strong>{item.type}</strong>
-                    <p>{item.count} reportes</p>
+                        <span className={`legend-dot dot-${index}`}></span>
+                        <strong>{item.type}</strong>
+                        <p>{item.count} reportes</p>
                     </div>
                     <b>{item.percent}%</b>
-                </div>
+                    </div>
                 ))
-            )}
+                )}
             </div>
+            </div>
+        </div>
+
+        <div className="analyst-card">
+            <h3>Historial de reportes</h3>
+            <p className="section-subtitle">
+            Registro completo de reportes generados por este analista.
+            </p>
+
+            <ReportTable reports={myReports} showPdf={false} />
         </div>
         </section>
     );
@@ -426,7 +415,7 @@ function IconHome() {
         <div className="alert-list">
             <div className="alert-box success">Reportes sincronizados con administración.</div>
             <div className="alert-box info">La vista se actualiza automáticamente cada 5 segundos.</div>
-            <div className="alert-box warning">Los reportes PDF reales se implementarán como siguiente mejora.</div>
+            <div className="alert-box warning">Los reportes PDF reales están disponibles en Mis Reportes.</div>
         </div>
         </section>
     );
@@ -603,19 +592,19 @@ function IconHome() {
 
             <div className="topbar-right">
                 <button
-                    className="analyst-user-chip"
-                    onClick={() => setActiveTab("profile")}
-                    type="button"
-                    >
-                    <div className="analyst-user-chip-avatar">
-                        {profileAvatar ? (
-                        <img src={profileAvatar} alt="avatar" />
-                        ) : (
-                        username.charAt(0)
-                        )}
-                    </div>
-                    <span>{username}</span>
-                    </button>
+                className="analyst-user-chip"
+                onClick={() => setActiveTab("profile")}
+                type="button"
+                >
+                <div className="analyst-user-chip-avatar">
+                    {profileAvatar ? (
+                    <img src={profileAvatar} alt="avatar" />
+                    ) : (
+                    username.charAt(0)
+                    )}
+                </div>
+                <span>{username}</span>
+                </button>
             </div>
             </header>
 
@@ -625,7 +614,7 @@ function IconHome() {
     );
     }
 
-    function ReportTable({ reports }) {
+    function ReportTable({ reports, showPdf }) {
     if (reports.length === 0) {
         return <div className="empty-analysis">No hay reportes generados.</div>;
     }
@@ -637,11 +626,11 @@ function IconHome() {
             <span>Tipo</span>
             <span>Descripción</span>
             <span>Fecha de creación</span>
-            <span>Acciones</span>
+            {showPdf && <span>Acciones</span>}
         </div>
 
         {reports.map((report) => (
-            <div className="analyst-table-row" key={report.id}>
+            <div className={`analyst-table-row ${!showPdf ? "no-actions" : ""}`} key={report.id}>
             <div className="table-title">
                 <span className="table-icon">▣</span>
                 <strong>{report.title}</strong>
@@ -651,31 +640,33 @@ function IconHome() {
             <p>{report.description || "Sin descripción"}</p>
             <span>{formatDate(report.createdAt)}</span>
 
-<button
-    type="button"
-    className="pdf-btn"
-    onClick={async () => {
-        try {
-        const blob = await downloadReportPdf(report.id);
+            {showPdf && (
+                <button
+                type="button"
+                className="pdf-btn"
+                onClick={async () => {
+                    try {
+                    const blob = await downloadReportPdf(report.id);
 
-        const url = window.URL.createObjectURL(blob);
-        const link = document.createElement("a");
+                    const url = window.URL.createObjectURL(blob);
+                    const link = document.createElement("a");
 
-        link.href = url;
-        link.download = `reporte_${report.id}.pdf`;
-        document.body.appendChild(link);
-        link.click();
+                    link.href = url;
+                    link.download = `reporte_${report.id}.pdf`;
+                    document.body.appendChild(link);
+                    link.click();
 
-        link.remove();
-        window.URL.revokeObjectURL(url);
-        } catch (error) {
-        console.error("Error descargando PDF:", error);
-        alert("No se pudo descargar el PDF");
-        }
-    }}
-    >
-    Descargar PDF ↗
-</button>
+                    link.remove();
+                    window.URL.revokeObjectURL(url);
+                    } catch (error) {
+                    console.error("Error descargando PDF:", error);
+                    alert("No se pudo descargar el PDF");
+                    }
+                }}
+                >
+                Descargar PDF ↗
+                </button>
+            )}
             </div>
         ))}
         </div>
@@ -696,4 +687,4 @@ function IconHome() {
     } catch {
         return value;
     }
-}
+    }

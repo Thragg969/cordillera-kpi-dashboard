@@ -839,3 +839,114 @@
     color: #0f172a;
     font-weight: 700;
     }
+
+    .analysis-history {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    }
+
+    .history-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 1px solid #edf1f7;
+    border-radius: 14px;
+    padding: 14px;
+    background: #f8fafc;
+    }
+
+    .history-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    }
+
+    .history-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: #ede9fe;
+    color: #7c3aed;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    }
+
+    .history-left p {
+    margin: 4px 0 0;
+    color: #64748b;
+    }
+
+    .history-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    }
+
+        .analysis-full {
+    margin-top: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    }
+
+    .analysis-history {
+    margin-top: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    }
+
+    .history-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 1px solid #edf1f7;
+    border-radius: 16px;
+    padding: 16px;
+    background: #f8fafc;
+    }
+
+    .history-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    }
+
+    .history-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: #ede9fe;
+    color: #7c3aed;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    }
+
+    .history-left p {
+    margin: 4px 0 0;
+    color: #64748b;
+    }
+
+    .history-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    }
+
+    .analysis-full {
+    margin-top: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    }
+
+    .analyst-table-row.no-actions,
+    .analyst-table-head:has(+ .analyst-table-row.no-actions) {
+    grid-template-columns: 1.6fr 0.7fr 2fr 1.2fr;
+    }
