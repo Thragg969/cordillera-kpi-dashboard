@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { createReport, getReports } from "../service/reportService";
+import { createReport, getReports, downloadReportPdf } from "../service/reportService";
 import { resetPassword } from "../service/authResetService";
 import "./analyst.css";
 import logo from "../assets/logo.png";
@@ -651,9 +651,31 @@ function IconHome() {
             <p>{report.description || "Sin descripción"}</p>
             <span>{formatDate(report.createdAt)}</span>
 
-            <button type="button" className="pdf-btn">
-                Ver PDF ↗
-            </button>
+<button
+    type="button"
+    className="pdf-btn"
+    onClick={async () => {
+        try {
+        const blob = await downloadReportPdf(report.id);
+
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download = `reporte_${report.id}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+
+        link.remove();
+        window.URL.revokeObjectURL(url);
+        } catch (error) {
+        console.error("Error descargando PDF:", error);
+        alert("No se pudo descargar el PDF");
+        }
+    }}
+    >
+    Descargar PDF ↗
+</button>
             </div>
         ))}
         </div>

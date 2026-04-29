@@ -1047,3 +1047,66 @@ textarea::placeholder {
   color: #17233f;
   font-weight: 800;
 }
+
+/* Logo inferior sidebar admin - estilo profesional */
+.mock-brand-footer {
+  background: rgba(139, 92, 246, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 18px;
+  border-radius: 18px;
+  text-align: center;
+  align-items: center;
+}
+
+.mock-brand-footer img {
+  width: 70px;
+  height: auto;
+  margin-bottom: 12px;
+  object-fit: contain;
+  background: transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.mock-brand-footer strong {
+  display: block;
+  font-size: 14px;
+  letter-spacing: 1px;
+  color: #ffffff;
+  margin-bottom: 4px;
+}
+
+.mock-brand-footer span {
+  margin: 0;
+  font-size: 12px;
+  opacity: 0.8;
+  color: #dbe4ff;
+}
+
+/* Chip usuario arriba admin */
+.user-chip-clean span {
+  color: #0f172a !important;
+  font-weight: 700;
+}
+
+.user-chip-clean {
+  background: #f8fafc;
+  border: 1px solid #e5e7eb;
+  padding: 8px 12px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.user-chip-clean:hover {
+  background: #eef2ff;
+}
+
+.user-chip-avatar img,
+.chip-avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
